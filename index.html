@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Морозильный дашборд рецептов</title>
+<style>
+:root {
+  --bg: #fff8ef;
+  --card: rgba(255,255,255,.86);
+  --text: #2f211a;
+  --muted: #7a6155;
+  --accent: #ff7a3d;
+  --accent2: #36b37e;
+  --accent3: #7357ff;
+  --line: rgba(83,47,27,.14);
+  --shadow: 0 18px 42px rgba(93, 48, 20, .16);
+  --radius: 26px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(255, 195, 113, .35), transparent 32%),
+    radial-gradient(circle at 92% 12%, rgba(54, 179, 126, .24), transparent 30%),
+    radial-gradient(circle at 40% 100%, rgba(115, 87, 255, .14), transparent 34%),
+    var(--bg);
+  min-height: 100vh;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.app { width: min(1280px, calc(100% - 28px)); margin: 0 auto; padding: 26px 0 60px; }
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 34px;
+  background: linear-gradient(135deg, #ffefe2 0%, #fff 42%, #ecfff7 100%);
+  box-shadow: var(--shadow);
+  border: 1px solid rgba(255,255,255,.75);
+  padding: 34px;
+}
+.hero:before {
+  content:"";
+  position:absolute;
+  inset:auto -80px -140px auto;
+  width: 420px; height: 420px;
+  border-radius: 50%;
+  background: conic-gradient(from 140deg, rgba(255,122,61,.35), rgba(54,179,126,.24), rgba(115,87,255,.22), rgba(255,122,61,.35));
+  filter: blur(4px);
+}
+.hero-inner { position: relative; z-index: 1; display: grid; grid-template-columns: 1.3fr .7fr; gap: 26px; align-items: center; }
+.kicker { display: inline-flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 999px; background: #fff; color: #8a431d; font-weight: 800; box-shadow: 0 8px 20px rgba(93,48,20,.08); }
+h1 { margin: 16px 0 10px; font-size: clamp(32px, 6vw, 66px); line-height: .95; letter-spacing: -2.4px; }
+.lead { margin: 0; color: var(--muted); font-size: 18px; max-width: 760px; line-height: 1.55; }
+.hero-plate {
+  min-height: 260px;
+  border-radius: 30px;
+  background: linear-gradient(145deg, #ffcf8a, #ff8b5d 52%, #6cd6a8);
+  display:flex; align-items:center; justify-content:center;
+  font-size: 94px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 24px 60px rgba(255,122,61,.2);
+}
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 22px; }
+.stat { padding: 18px; border-radius: 22px; background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 12px 28px rgba(93,48,20,.08); }
+.stat strong { display:block; font-size: 30px; line-height: 1; }
+.stat span { color: var(--muted); font-size: 14px; }
+.toolbar {
+  position: sticky; top: 0; z-index: 20;
+  margin: 18px 0;
+  display: grid; grid-template-columns: 1.2fr .5fr auto auto; gap: 12px;
+  padding: 12px;
+  border-radius: 26px;
+  background: rgba(255,248,239,.82);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 30px rgba(93,48,20,.08);
+}
+.search, .select { width:100%; border:0; outline:0; border-radius: 18px; background:#fff; padding: 14px 16px; color: var(--text); box-shadow: inset 0 0 0 1px rgba(83,47,27,.10); }
+.action { border:0; border-radius: 18px; padding: 13px 16px; background:#fff; color: var(--text); font-weight: 800; box-shadow: inset 0 0 0 1px rgba(83,47,27,.10); }
+.action.primary { background: linear-gradient(135deg, var(--accent), #ffb45c); color: white; box-shadow: 0 10px 24px rgba(255,122,61,.25); }
+.chips { display:flex; flex-wrap:wrap; gap:10px; margin: 18px 0 22px; }
+.chip { border:0; border-radius: 999px; padding: 10px 14px; background: rgba(255,255,255,.78); color: var(--muted); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line); }
+.chip.active { background: #2f211a; color: #fff; }
+.layout { display:grid; grid-template-columns: 1fr 330px; gap: 18px; align-items:start; }
+.grid { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,.82);
+  border-radius: var(--radius);
+  overflow:hidden;
+  box-shadow: 0 14px 34px rgba(93,48,20,.10);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.card:hover { transform: translateY(-4px); box-shadow: 0 20px 42px rgba(93,48,20,.15); }
+.thumb { width:100%; aspect-ratio: 16/10; display:block; background:#fff3e9; }
+.card-body { padding: 15px; }
+.badges { display:flex; gap:7px; flex-wrap: wrap; margin-bottom: 10px; }
+.badge { display:inline-flex; align-items:center; gap:4px; padding: 6px 9px; border-radius: 999px; background: #fff4df; color: #8a431d; font-size: 12px; font-weight: 900; }
+.badge.green { background:#eafff5; color:#087b50; }
+.badge.purple { background:#f0edff; color:#5a43cf; }
+.badge.new { background:#fff0f4; color:#c72b5e; }
+.card h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.15; letter-spacing: -.2px; }
+.meta { display:flex; gap: 10px; flex-wrap:wrap; color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+.card-actions { display:grid; grid-template-columns: 1fr 42px 42px; gap: 8px; }
+.smallbtn { border:0; border-radius: 14px; background: #fff; padding: 10px; font-weight: 900; color: var(--text); box-shadow: inset 0 0 0 1px rgba(83,47,27,.10); }
+.smallbtn.open { background: #2f211a; color:white; }
+.smallbtn.active { background: #ffe1e8; color: #c72b5e; }
+.sidebar { position: sticky; top: 96px; display:flex; flex-direction:column; gap: 14px; }
+.panel { background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.84); border-radius: 26px; padding: 16px; box-shadow: 0 14px 34px rgba(93,48,20,.10); }
+.panel h2 { margin: 0 0 10px; font-size: 20px; }
+.panel p { color: var(--muted); line-height: 1.45; margin: 0 0 10px; }
+.plan-list { list-style:none; padding:0; margin: 0; display:flex; flex-direction:column; gap: 8px; max-height: 340px; overflow:auto; }
+.plan-list li { display:flex; justify-content:space-between; align-items:center; gap:8px; background:#fff8ef; border-radius: 16px; padding: 10px; font-weight: 750; font-size: 13px; }
+.plan-list button { border:0; background:#fff; border-radius: 10px; padding: 4px 8px; }
+.empty { color: var(--muted); font-size: 14px; padding: 12px; border-radius: 18px; background:#fff8ef; }
+.tips { display:grid; gap: 8px; }
+.tip { display:flex; gap:9px; align-items:flex-start; padding: 10px; border-radius: 18px; background:#f6fff9; color:#315b45; font-size: 14px; }
+.modal { position: fixed; inset:0; z-index: 50; display:none; align-items:center; justify-content:center; padding: 20px; background: rgba(47,33,26,.58); backdrop-filter: blur(8px); }
+.modal.show { display:flex; }
+.dialog { width:min(960px, 100%); max-height: 92vh; overflow:auto; border-radius: 34px; background:#fffdf8; box-shadow: 0 40px 90px rgba(0,0,0,.28); }
+.dialog-head { position:relative; display:grid; grid-template-columns: 330px 1fr; gap: 20px; padding: 18px; border-bottom: 1px solid var(--line); }
+.dialog img { width:100%; border-radius: 24px; background:#fff3e9; }
+.close { position:absolute; top: 16px; right: 16px; border:0; border-radius: 50%; width: 42px; height: 42px; font-size: 22px; background:#2f211a; color:white; }
+.dialog h2 { margin: 8px 48px 8px 0; font-size: clamp(26px, 4vw, 42px); line-height: 1; letter-spacing:-1px; }
+.dialog-sub { color: var(--muted); margin:0; }
+.dialog-body { padding: 18px; display:grid; grid-template-columns: .9fr 1.1fr; gap: 18px; }
+.recipe-section { background:#fff; border:1px solid var(--line); border-radius: 24px; padding: 16px; }
+.recipe-section h3 { margin:0 0 10px; }
+.recipe-section ul, .recipe-section ol { margin:0; padding-left: 20px; }
+.recipe-section li { margin: 7px 0; line-height: 1.42; }
+.check-step { display:flex; gap:10px; align-items:flex-start; padding: 8px; border-radius: 14px; }
+.check-step:hover { background:#fff8ef; }
+.check-step input { margin-top: 4px; }
+.note { background: linear-gradient(135deg, #fff3da, #edfff7); border-radius: 20px; padding: 14px; line-height: 1.45; color:#5b4034; }
+.labels { display:grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.label-card { background:#fff; border: 1.5px dashed #c98e62; border-radius: 18px; padding: 12px; min-height: 90px; }
+.label-card strong { display:block; font-size: 14px; margin-bottom: 6px; }
+.label-card span { display:block; color: var(--muted); font-size: 12px; }
+.label-print { margin-top:8px; border:0; border-radius:999px; padding:7px 9px; font-weight:900; background:#fff3e9; color:#8a4d27; }
+.footer { margin-top: 28px; text-align:center; color: var(--muted); }
+
+.internet-panel { background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(236,247,255,.92)); border: 1px solid rgba(55,118,255,.22); }
+.internet-panel textarea, .internet-panel input { width:100%; border:0; outline:0; border-radius:18px; background:#fff; padding:12px 14px; color:var(--text); box-shadow: inset 0 0 0 1px rgba(83,47,27,.10); line-height:1.35; }
+.internet-panel textarea { min-height:82px; resize:vertical; }
+.web-row { display:grid; grid-template-columns:1fr; gap:8px; margin-top:10px; }
+.web-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+.web-actions .wide { grid-column:1 / -1; }
+.web-status { margin-top:10px; padding:10px; border-radius:16px; background:#f2f7ff; color:#25466f; font-size:13px; line-height:1.35; }
+.web-mini { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.web-pill { border-radius:999px; background:#fff; padding:6px 9px; font-size:12px; font-weight:800; color:#3158a8; box-shadow: inset 0 0 0 1px rgba(55,118,255,.18); }
+.web-results { display:grid; gap:9px; margin-top:12px; }
+.web-result { background:#fff; border:1px solid rgba(55,118,255,.16); border-radius:18px; padding:11px; box-shadow:0 8px 20px rgba(55,118,255,.07); }
+.web-result strong { display:block; margin-bottom:4px; }
+.web-result span { display:block; color:var(--muted); font-size:12px; line-height:1.35; }
+.web-result a { display:inline-flex; margin-top:8px; text-decoration:none; font-weight:900; color:#3158a8; }
+.import-box { margin-top:12px; border-radius:20px; background:rgba(255,255,255,.74); border:1px dashed rgba(55,118,255,.25); padding:12px; }
+.import-box h3 { margin:0 0 8px; font-size:16px; }
+.import-grid { display:grid; gap:8px; }
+.import-help { color:var(--muted); font-size:12px; line-height:1.35; margin:6px 0 0; }
+.source-note a { color:#3158a8; font-weight:900; text-decoration:none; }
+
+@media (max-width: 1050px) { .grid { grid-template-columns: repeat(2, 1fr); } .layout { grid-template-columns: 1fr; } .sidebar { position: static; } .toolbar { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 720px) { .app { width:min(100% - 18px, 1280px); padding-top: 10px; } .hero { padding: 22px; border-radius: 24px; } .hero-inner { grid-template-columns: 1fr; } .hero-plate { min-height: 170px; font-size:70px; } .stats { grid-template-columns: repeat(2,1fr); } .grid { grid-template-columns: 1fr; } .toolbar { position: static; grid-template-columns: 1fr; } .dialog-head, .dialog-body { grid-template-columns: 1fr; } .labels { grid-template-columns: 1fr; } }
+@media print {
+  body { background:white; }
+  .toolbar,.chips,.sidebar,.card-actions,.close,.footer { display:none !important; }
+  .app { width:100%; padding:0; }
+  .hero { box-shadow:none; border:0; }
+  .hero-plate { display:none; }
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  .card { box-shadow:none; break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="kicker">❄️ Домашняя морозилка · интерактивный дашборд</div>
+        <h1>Заготовки, которые спасают ужин</h1>
+        <p class="lead">Все рецепты из сборника: мясные полуфабрикаты, зелень, овощи для супов, овощи для вторых блюд и соусов, фаршированные блины. Добавлены новые идеи и удобные инструменты для планирования морозилки.</p>
+      </div>
+      <div class="hero-plate">🥞🥦🥘</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong id="statTotal">0</strong><span>рецептов в базе</span></div>
+      <div class="stat"><strong id="statShown">0</strong><span>показано сейчас</span></div>
+      <div class="stat"><strong id="statPlan">0</strong><span>в плане заготовки</span></div>
+      <div class="stat"><strong id="statFav">0</strong><span>в избранном</span></div>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <input id="search" class="search" type="search" placeholder="Поиск: курица, борщ, блины, зелень, кабачок..." />
+    <select id="groupFilter" class="select"><option value="all">Все группы</option></select>
+    <button class="action" id="printBtn">🖨️ Печать</button>
+    <button class="action primary" id="clearFilters">Сбросить</button>
+  </section>
+
+  <div id="chips" class="chips"></div>
+
+  <main class="layout">
+    <section>
+      <div id="grid" class="grid"></div>
+    </section>
+    <aside class="sidebar">
+      <div class="panel">
+        <h2>🧺 План заготовки</h2>
+        <p>Нажимайте “+” на карточках — здесь появится список рецептов, которые вы хотите приготовить.</p>
+        <ul id="planList" class="plan-list"></ul>
+        <div id="planEmpty" class="empty">План пока пуст.</div>
+        <button class="action primary" id="printPlan" style="width:100%; margin-top:10px;">Печать плана</button>
+        <button class="action" id="clearPlan" style="width:100%; margin-top:8px;">Очистить план</button>
+      </div>
+      <div class="panel">
+        <h2>🏷️ Быстрые наклейки</h2>
+        <p>Когда рецепт добавлен в план, ниже появляются мини-наклейки для пакетов.</p>
+        <div id="labels" class="labels"></div>
+      </div>
+
+      <div class="panel internet-panel">
+        <h2>🌐 Интернет-ассистент рецептов</h2>
+        <p>Введите продукты — ассистент составит точные поисковые запросы и откроет готовые рецепты в интернете. Он не придумывает рецепт сам: найденный вариант можно сохранить в нужный раздел со ссылкой на источник.</p>
+        <textarea id="webIngredients" placeholder="Например: курица, свинина, капуста, морковь, кабачок, рис, гречка, зелень"></textarea>
+        <div class="web-row">
+          <select id="webSection" class="select">
+            <option value="auto">Автоматически подобрать раздел</option>
+            <option value="Мясные полуфабрикаты">Мясные полуфабрикаты</option>
+            <option value="Заморозка зелени">Заморозка зелени</option>
+            <option value="Овощи на суп">Овощи на суп</option>
+            <option value="Овощи для вторых блюд и соусов">Овощи для вторых блюд и соусов</option>
+            <option value="Фаршированные блины">Фаршированные блины</option>
+          </select>
+        </div>
+        <div class="web-actions">
+          <button class="action primary wide" id="webSearchBtn">🔎 Подобрать готовые рецепты</button>
+          <button class="action" id="webOpenTopBtn">Открыть 3 поиска</button>
+          <button class="action" id="webClearBtn">Удалить интернет-рецепты</button>
+        </div>
+        <div class="web-mini">
+          <span class="web-pill">ищет в интернете</span>
+          <span class="web-pill">не генерирует рецепт</span>
+          <span class="web-pill">сохраняет источник</span>
+        </div>
+        <div id="webStatus" class="web-status">Готов подобрать готовые рецепты под ваши продукты.</div>
+        <div id="webResults" class="web-results"></div>
+        <div class="import-box">
+          <h3>➕ Сохранить найденный рецепт</h3>
+          <div class="import-grid">
+            <input id="webRecipeTitle" placeholder="Название рецепта с сайта" />
+            <input id="webRecipeUrl" placeholder="Ссылка на источник" />
+            <textarea id="webRecipeIngredients" placeholder="Ингредиенты — каждый с новой строки"></textarea>
+            <textarea id="webRecipeSteps" placeholder="Шаги приготовления — каждый с новой строки"></textarea>
+            <input id="webRecipeAfter" placeholder="Как готовить после заморозки / разогревать" />
+            <button class="action primary" id="webSaveRecipeBtn">Сохранить в дашборд</button>
+          </div>
+          <p class="import-help">Откройте рецепт из поиска, скопируйте название, ссылку, ингредиенты и шаги. Так в дашборде останется именно готовый рецепт из интернета, а не сгенерированный текст.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>✅ Правила морозилки</h2>
+        <div class="tips">
+          <div class="tip">❄️ Замораживайте плоскими пакетами — быстрее и удобнее хранить.</div>
+          <div class="tip">🖊️ Подписывайте: название, дата, способ приготовления.</div>
+          <div class="tip">🥦 Овощи должны быть сухими, иначе появится ледяной ком.</div>
+          <div class="tip">🥞 Блины вакуумируйте после подморозки, чтобы не сплющить.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+  <div class="footer">Сделано как интерактивный дашборд: файл можно открыть в браузере, сохранить на телефон или загрузить на GitHub Pages. Интернет-ассистент использует внешние поисковые системы через ссылки.</div>
+</div>
+
+<div id="modal" class="modal" aria-hidden="true">
+  <div class="dialog">
+    <div class="dialog-head">
+      <button id="closeModal" class="close">×</button>
+      <img id="modalImg" alt="Картинка рецепта" />
+      <div>
+        <div id="modalBadges" class="badges"></div>
+        <h2 id="modalTitle"></h2>
+        <p id="modalSub" class="dialog-sub"></p>
+        <div class="meta" id="modalMeta"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+          <button class="action primary" id="modalPlan">Добавить в план</button>
+          <button class="action" id="modalFav">В избранное</button>
+          <button class="action" onclick="window.print()">Печать</button>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-body">
+      <div class="recipe-section">
+        <h3>Ингредиенты</h3>
+        <ul id="modalIngredients"></ul>
+      </div>
+      <div class="recipe-section">
+        <h3>Пошагово</h3>
+        <div id="modalSteps"></div>
+      </div>
+      <div class="recipe-section">
+        <h3>После заморозки</h3>
+        <div id="modalAfter" class="note"></div>
+      </div>
+      <div class="recipe-section">
+        <h3>Совет</h3>
+        <div id="modalTip" class="note"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const recipes = [{"title": "Куриные котлеты с кабачком и гречкой", "category": "Мясные полуфабрикаты", "group": "Котлеты и тефтели", "tags": ["курица", "гречка", "овощи", "сытно"], "time": "35 мин + заморозка", "portions": "10–14 котлет", "freezer": "2–3 месяца", "ingredients": ["Куриное мясо — 700 г", "Кабачок или морковь — 200–250 г", "Готовая гречка — 1 стакан", "Лук — 1 шт.", "Соль, перец, чеснок по желанию"], "steps": ["Куриное мясо и лук прокрутить через мясорубку.", "Кабачок или морковь натереть; кабачок слегка отжать.", "Смешать фарш, овощи и гречку.", "Посолить, добавить специи.", "Сформировать котлеты.", "Подморозить на доске 1–2 часа.", "Разложить по пакетам и завакуумировать."], "after": "Готовить без разморозки на сковороде под крышкой 20–25 минут, добавив немного воды или масла.", "tip": "Кабачок делает котлеты сочными, а гречка добавляет сытность и хорошо держит форму.", "icon": "🥘", "new": false}, {"title": "Свино-куриные тефтели с рисом и морковью", "category": "Мясные полуфабрикаты", "group": "Котлеты и тефтели", "tags": ["свинина", "курица", "рис", "детям"], "time": "40 мин + заморозка", "portions": "20–24 тефтели", "freezer": "2–3 месяца", "ingredients": ["Свинина — 400 г", "Курица — 400 г", "Рис до полуготовности — 1 стакан", "Морковь — 1 шт.", "Лук — 1 шт.", "Соль, перец"], "steps": ["Свинину, курицу и лук прокрутить через мясорубку.", "Морковь натереть мелко.", "Рис отварить до полуготовности и остудить.", "Смешать фарш, рис, морковь, соль и специи.", "Скатать тефтели.", "Подморозить на доске.", "Вакуумировать порциями по 8–12 штук."], "after": "Тушить в воде, томатной или овощной подливе 30–35 минут.", "tip": "Рис не разваривайте полностью: в подливе он дойдёт и не превратится в кашу.", "icon": "🍚", "new": false}, {"title": "Ленивые голубцы котлетками", "category": "Мясные полуфабрикаты", "group": "Котлеты и тефтели", "tags": ["фарш", "капуста", "рис", "ленивое"], "time": "45 мин + заморозка", "portions": "12–16 штук", "freezer": "2–3 месяца", "ingredients": ["Фарш курица + свинина — 800 г", "Капуста — 300–400 г", "Рис до полуготовности — 1 стакан", "Лук — 1 шт.", "Морковь — 1 шт.", "Соль, перец"], "steps": ["Мясо и лук прокрутить через мясорубку.", "Капусту мелко нашинковать.", "Залить капусту кипятком на 5 минут, затем отжать.", "Морковь натереть.", "Смешать фарш, капусту, морковь и рис.", "Сформировать крупные котлетки.", "Подморозить и завакуумировать."], "after": "Тушить в воде или томатной подливе 35–45 минут.", "tip": "Капусту обязательно отжимайте, чтобы полуфабрикат не дал много воды.", "icon": "🥬", "new": false}, {"title": "Фаршированные перцы без духовки", "category": "Мясные полуфабрикаты", "group": "Фаршированные овощи", "tags": ["перец", "фарш", "рис", "кастрюля"], "time": "50 мин + заморозка", "portions": "6–8 перцев", "freezer": "2–3 месяца", "ingredients": ["Сладкий перец — 6–8 шт.", "Фарш курица/свинина — 700 г", "Рис до полуготовности — 1 стакан", "Морковь — 1 шт.", "Лук — 1 шт.", "Соль, перец"], "steps": ["Перцы очистить от семян.", "Мясо и лук прокрутить через мясорубку.", "Морковь натереть.", "Смешать фарш, рис, морковь, соль и специи.", "Наполнить перцы не слишком плотно.", "Слегка подморозить.", "Вакуумировать порциями по 2–4 штуки."], "after": "Ставить замороженные перцы в кастрюлю, добавить воду или томатную подливу, тушить 45–60 минут.", "tip": "Перед вакуумированием перцы лучше подморозить, чтобы пакет не сплющил форму.", "icon": "🫑", "new": false}, {"title": "Пакет для ленивого плова", "category": "Мясные полуфабрикаты", "group": "Основы для блюд", "tags": ["плов", "курица", "свинина", "морковь"], "time": "25 мин + заморозка", "portions": "1 пакет = 1 ужин", "freezer": "2–3 месяца", "ingredients": ["Мясо курица или свинина кусочками — 600–700 г", "Морковь — 2 шт.", "Лук — 2 шт.", "Чеснок по желанию", "Соль, перец, паприка, куркума"], "steps": ["Мясо нарезать небольшими кусочками.", "Морковь нарезать брусочками или натереть крупно.", "Лук нарезать.", "Смешать мясо, овощи и специи.", "Разложить плоско по пакетам.", "Завакуумировать."], "after": "Выложить пакет в казан или кастрюлю, обжарить/протушить 10–15 минут, добавить рис и воду, готовить как плов.", "tip": "Рис лучше добавлять при приготовлении, а не замораживать сырым вместе с мясом.", "icon": "🍛", "new": false}, {"title": "Гречка по-купечески: морозильная основа", "category": "Мясные полуфабрикаты", "group": "Основы для блюд", "tags": ["гречка", "мясо", "основа", "ужин"], "time": "35 мин + заморозка", "portions": "1 пакет = 3–4 порции", "freezer": "2–3 месяца", "ingredients": ["Свинина или курица — 600 г", "Лук — 1–2 шт.", "Морковь — 1–2 шт.", "Сладкий перец/кабачок/помидор по желанию", "Соль, перец"], "steps": ["Мясо нарезать мелко или прокрутить крупно.", "Лук и морковь нарезать.", "Овощи припустить 3–4 минуты.", "Добавить мясо и прогреть до изменения цвета.", "Остудить.", "Разложить плоско по пакетам."], "after": "В кастрюлю выложить основу, добавить гречку и воду, готовить 20–25 минут.", "tip": "Основа должна быть не полностью готовой: при доготовке мясо и овощи сохранят вкус.", "icon": "🥣", "new": false}, {"title": "Овощной мясной соус для макарон и круп", "category": "Мясные полуфабрикаты", "group": "Соусы и начинки", "tags": ["фарш", "соус", "макароны", "крупы"], "time": "35–40 мин", "portions": "4–6 порций", "freezer": "2–3 месяца", "ingredients": ["Фарш курица/свинина — 800 г", "Лук — 2 шт.", "Морковь — 2 шт.", "Помидоры или томатная паста по желанию", "Кабачок/перец по желанию", "Соль, специи"], "steps": ["Мясо прокрутить через мясорубку.", "Овощи мелко нарезать или натереть.", "Потушить лук и морковь.", "Добавить фарш и размять лопаткой.", "Добавить остальные овощи.", "Тушить 10–15 минут, не пересушивать.", "Остудить, разложить плоскими пакетами."], "after": "Разогреть 7–10 минут и подать с макаронами, рисом, гречкой или перловкой.", "tip": "Кабачок лучше натереть мелко: он растворяется в соусе и даёт сочность.", "icon": "🍝", "new": false}, {"title": "Курино-овощные фрикадельки для супа", "category": "Мясные полуфабрикаты", "group": "Суповые заготовки", "tags": ["курица", "суп", "фрикадельки", "детям"], "time": "30 мин + заморозка", "portions": "30–40 маленьких фрикаделек", "freezer": "2–3 месяца", "ingredients": ["Куриный фарш — 700 г", "Морковь — 1 шт.", "Лук — 1 шт.", "Готовый рис или гречка — 0,5 стакана", "Соль, перец"], "steps": ["Куриное мясо и лук прокрутить.", "Морковь натереть мелко.", "Смешать фарш, овощи и крупу.", "Скатать маленькие фрикадельки.", "Подморозить на доске.", "Расфасовать по вакуумным пакетам."], "after": "Кинуть замороженные фрикадельки в кипящую воду с овощами и крупой, варить 20–25 минут.", "tip": "Делайте фрикадельки маленькими — так они быстрее готовятся прямо из морозилки.", "icon": "🍲", "new": false}, {"title": "Свинина с капустой и перловкой", "category": "Мясные полуфабрикаты", "group": "Тушёные заготовки", "tags": ["свинина", "капуста", "перловка", "рагу"], "time": "45 мин + заморозка", "portions": "4–5 порций", "freezer": "2–3 месяца", "ingredients": ["Свинина — 600 г", "Капуста — 500 г", "Морковь — 1 шт.", "Лук — 1 шт.", "Перловка до полуготовности — 1 стакан", "Соль, перец, лавровый лист"], "steps": ["Перловку отварить до полуготовности и остудить.", "Свинину нарезать небольшими кусочками.", "Капусту нашинковать.", "Лук и морковь нарезать.", "Капусту можно обдать кипятком и обсушить.", "Всё смешать, добавить специи.", "Разложить и завакуумировать."], "after": "Выложить в кастрюлю, добавить немного воды, тушить 45–60 минут.", "tip": "Перловка должна быть полуготовой — она дойдёт в процессе тушения и сохранит форму.", "icon": "🍖", "new": false}, {"title": "Ленивые мясо-овощные ёжики", "category": "Мясные полуфабрикаты", "group": "Котлеты и тефтели", "tags": ["фарш", "рис", "овощи", "ежики"], "time": "40 мин + заморозка", "portions": "14–18 штук", "freezer": "2–3 месяца", "ingredients": ["Фарш свинина + курица — 800 г", "Рис сырой промытый или полуготовый — 0,5–1 стакан", "Морковь — 1 шт.", "Кабачок или капуста — 150–200 г", "Лук — 1 шт.", "Соль, перец"], "steps": ["Мясо и лук прокрутить.", "Овощи натереть.", "Смешать фарш, рис и овощи.", "Сформировать круглые ёжики.", "Подморозить.", "Вакуумировать."], "after": "Тушить в воде, томатной или сметанной подливе 35–45 минут. При сыром рисе жидкости нужно больше.", "tip": "Для плотной формы используйте полуготовый рис, для более “колючего” вида — сырой промытый.", "icon": "🧆", "new": false}, {"title": "Мясная начинка с овощами", "category": "Мясные полуфабрикаты", "group": "Соусы и начинки", "tags": ["начинка", "фарш", "лаваш", "макароны"], "time": "35 мин", "portions": "5–6 порций", "freezer": "2–3 месяца", "ingredients": ["Свинина/курица — 800 г", "Лук — 2 шт.", "Морковь — 2 шт.", "Капуста/перец/кабачок — 300 г", "Соль, перец"], "steps": ["Мясо прокрутить через мясорубку.", "Овощи мелко нарезать.", "Потушить овощи 5 минут.", "Добавить фарш.", "Готовить до полной готовности мяса.", "Остудить.", "Разложить тонким слоем по пакетам."], "after": "Разогреть и добавить к макаронам, гречке, рису или завернуть в лаваш.", "tip": "Тонкий пласт быстрее размораживается и легко отламывается порциями.", "icon": "🥙", "new": false}, {"title": "Куриная подлива с овощами", "category": "Мясные полуфабрикаты", "group": "Соусы и начинки", "tags": ["курица", "подлива", "овощи", "быстро"], "time": "35–40 мин", "portions": "4 порции", "freezer": "2–3 месяца", "ingredients": ["Куриное мясо — 700 г", "Морковь — 1–2 шт.", "Лук — 1–2 шт.", "Кабачок/перец/помидор по желанию", "Мука или крахмал по желанию", "Соль, специи"], "steps": ["Куриное мясо нарезать маленькими кусочками.", "Овощи нарезать кубиком.", "Слегка потушить овощи.", "Добавить курицу.", "Влить немного воды.", "Тушить 15–20 минут.", "Остудить, разложить порциями и завакуумировать."], "after": "Разогреть в кастрюле или сковороде 10 минут и подать с крупой или макаронами.", "tip": "Для заморозки делайте подливу густой: жидкость лучше добавить уже при разогреве.", "icon": "🍗", "new": false}, {"title": "Укроп и петрушка: сыпучая зелень", "category": "Заморозка зелени", "group": "Зелень", "tags": ["укроп", "петрушка", "суп", "горячее"], "time": "15 мин", "portions": "много маленьких порций", "freezer": "3–6 месяцев", "ingredients": ["Укроп", "Петрушка", "Бумажные полотенца", "Пакеты или контейнеры"], "steps": ["Зелень перебрать, убрать жёсткие стебли.", "Быстро промыть холодной водой.", "Очень хорошо обсушить.", "Мелко нарезать.", "Разложить тонким слоем в пакет.", "Выпустить воздух или аккуратно завакуумировать.", "Подписать пакет."], "after": "Не размораживать. Добавлять в горячее блюдо за 1–2 минуты до готовности.", "tip": "Главный секрет — сухая зелень. Так она не превратится в ледяной ком.", "icon": "🌿", "new": false}, {"title": "Зелёные кубики для супа", "category": "Заморозка зелени", "group": "Зелень", "tags": ["кубики", "суп", "укроп", "петрушка"], "time": "20 мин", "portions": "форма для льда", "freezer": "3–6 месяцев", "ingredients": ["Укроп", "Петрушка", "Зелёный лук по желанию", "Немного воды", "Форма для льда"], "steps": ["Зелень промыть и обсушить.", "Мелко нарезать.", "Плотно разложить по ячейкам формы.", "Добавить по 1–2 ч. л. воды.", "Заморозить.", "Кубики переложить в пакет."], "after": "1–2 кубика добавить в кастрюлю в конце приготовления.", "tip": "Удобно делать порцию сразу на одну кастрюлю супа.", "icon": "🧊", "new": false}, {"title": "Зелень с чесноком для вторых блюд", "category": "Заморозка зелени", "group": "Зелень", "tags": ["чеснок", "соусы", "крупы", "аромат"], "time": "20 мин", "portions": "маленькие кубики", "freezer": "3–6 месяцев", "ingredients": ["Укроп", "Петрушка", "Чеснок", "Немного растительного масла"], "steps": ["Зелень промыть и обсушить.", "Нарезать мелко.", "Чеснок измельчить.", "Смешать зелень, чеснок и 1–2 ложки масла.", "Разложить маленькими порциями.", "Заморозить."], "after": "Добавлять в сковороду в конце тушения овощей, круп или соусов.", "tip": "Масло помогает сохранить аромат зелени и чеснока.", "icon": "🧄", "new": false}, {"title": "Зелёная смесь для борща и щей", "category": "Заморозка зелени", "group": "Зелень", "tags": ["борщ", "щи", "зелёный лук", "сельдерей"], "time": "15 мин", "portions": "по 1 пакет на кастрюлю", "freezer": "3–6 месяцев", "ingredients": ["Укроп", "Петрушка", "Зелёный лук", "Листья сельдерея по желанию"], "steps": ["Всё промыть и обсушить.", "Нарезать.", "Смешать.", "Разложить порциями на одну кастрюлю.", "Завакуумировать или плотно закрыть пакет."], "after": "Добавлять в суп за 2–3 минуты до выключения.", "tip": "Зелень лучше морозить отдельно от борщевой заправки, чтобы сохранить цвет и аромат.", "icon": "🥦", "new": false}, {"title": "Зелёный лук кольцами", "category": "Заморозка зелени", "group": "Зелень", "tags": ["лук", "яичница", "суп", "гарнир"], "time": "15 мин", "portions": "сыпучая заготовка", "freezer": "3–6 месяцев", "ingredients": ["Зелёный лук"], "steps": ["Лук промыть.", "Полностью обсушить.", "Нарезать кольцами.", "Разложить тонким слоем на доске.", "Подморозить 1 час.", "Пересыпать в пакет."], "after": "Добавлять сразу из морозилки в суп, яичницу, крупы или начинки.", "tip": "Для свежих салатов не подойдёт, а для горячих блюд — отлично.", "icon": "🧅", "new": false}, {"title": "Универсальная суповая зажарка без жарки", "category": "Овощи на суп", "group": "Суповые наборы", "tags": ["морковь", "лук", "перец", "суп"], "time": "20 мин", "portions": "6–8 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Морковь — 3 шт.", "Лук — 3 шт.", "Сладкий перец — 2 шт.", "Зелень по желанию"], "steps": ["Морковь натереть.", "Лук нарезать кубиком.", "Перец нарезать мелко.", "Всё смешать.", "Разложить порциями на одну кастрюлю.", "Завакуумировать плоско."], "after": "Добавлять в суп без разморозки за 15–20 минут до готовности.", "tip": "Такой набор заменяет ежедневную чистку и нарезку овощей.", "icon": "🥕", "new": false}, {"title": "Набор для борща", "category": "Овощи на суп", "group": "Суповые наборы", "tags": ["свёкла", "борщ", "томат", "морковь"], "time": "30 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Свёкла — 3 шт.", "Морковь — 2 шт.", "Лук — 2 шт.", "Сладкий перец — 1–2 шт.", "Помидоры или томат по желанию"], "steps": ["Свёклу натереть.", "Морковь натереть.", "Лук и перец нарезать.", "Помидоры нарезать кубиком или измельчить.", "Смешать овощи.", "Разложить по пакетам на одну кастрюлю.", "Заморозить плоско."], "after": "Добавить в кастрюлю после картофеля и капусты, варить до мягкости овощей.", "tip": "Зелень для борща лучше хранить отдельным пакетом и добавлять в конце.", "icon": "🍅", "new": false}, {"title": "Набор для щей", "category": "Овощи на суп", "group": "Суповые наборы", "tags": ["капуста", "щи", "морковь", "перец"], "time": "25 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Капуста — 500 г", "Морковь — 1–2 шт.", "Лук — 1–2 шт.", "Перец — 1 шт.", "Зелень отдельно"], "steps": ["Капусту тонко нашинковать.", "Морковь натереть.", "Лук и перец нарезать.", "Капусту можно обдать кипятком на 2 минуты и обсушить.", "Смешать овощи.", "Разложить порциями.", "Завакуумировать."], "after": "Добавлять прямо в кипящий бульон или воду, варить 20–30 минут.", "tip": "Краткое ошпаривание делает капусту компактнее и мягче после заморозки.", "icon": "🥬", "new": false}, {"title": "Набор для овощного супа", "category": "Овощи на суп", "group": "Суповые наборы", "tags": ["кабачок", "брокколи", "морковь", "овощной суп"], "time": "35 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Морковь", "Лук", "Кабачок", "Цветная капуста или брокколи", "Сладкий перец", "Зелень отдельно"], "steps": ["Морковь нарезать кружочками или кубиком.", "Лук нарезать мелко.", "Кабачок нарезать кубиком.", "Цветную капусту разобрать на соцветия.", "Брокколи/цветную капусту бланшировать 2 минуты и охладить.", "Всё обсушить.", "Разложить порциями."], "after": "Добавлять в суп за 15–20 минут до готовности.", "tip": "Бланширование помогает брокколи и цветной капусте сохранить цвет и структуру.", "icon": "🥦", "new": false}, {"title": "Набор для рассольника без картофеля", "category": "Овощи на суп", "group": "Суповые наборы", "tags": ["рассольник", "огурцы", "морковь", "лук"], "time": "20 мин", "portions": "4–5 пакетов", "freezer": "3–4 месяца", "ingredients": ["Морковь — 2 шт.", "Лук — 2 шт.", "Солёные огурцы — 3–4 шт.", "Зелень отдельно"], "steps": ["Морковь натереть.", "Лук нарезать.", "Огурцы нарезать кубиком или натереть.", "Огурцы слегка отжать от лишней жидкости.", "Разложить в пакеты порциями.", "Заморозить."], "after": "Добавлять в суп, когда крупа почти готова, варить 10–15 минут.", "tip": "Картофель в такую заготовку лучше не класть: после заморозки он портит текстуру.", "icon": "🥒", "new": false}, {"title": "Суповой аромат для бульона", "category": "Овощи на суп", "group": "Суповые наборы", "tags": ["бульон", "аромат", "стебли", "морковь"], "time": "15 мин", "portions": "маленькие наборы", "freezer": "4–6 месяцев", "ingredients": ["Морковь", "Лук", "Стебли укропа и петрушки", "Сельдерей по желанию", "Чеснок по желанию"], "steps": ["Морковь нарезать крупно.", "Лук нарезать четвертинками.", "Стебли зелени промыть и обсушить.", "Собрать маленькие наборы.", "Завакуумировать."], "after": "Добавить в начале варки бульона, потом достать или оставить по вкусу.", "tip": "Отличный способ использовать ароматные стебли зелени, которые обычно выбрасывают.", "icon": "🍜", "new": false}, {"title": "Овощная смесь для рагу", "category": "Овощи для вторых блюд и соусов", "group": "Рагу и гарниры", "tags": ["кабачок", "баклажан", "перец", "рагу"], "time": "35 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Кабачок", "Баклажан", "Сладкий перец", "Морковь", "Лук", "Помидоры по желанию"], "steps": ["Кабачок нарезать крупным кубиком.", "Баклажан нарезать, посолить на 10 минут, промыть и обсушить.", "Перец нарезать полосками.", "Морковь нарезать кружочками или брусочками.", "Лук нарезать крупно.", "Разложить порциями и завакуумировать плоско."], "after": "На сковороду без разморозки, тушить 20–25 минут. Соль лучше добавлять в конце.", "tip": "Соль в конце помогает овощам сохранить структуру и не дать лишнюю воду сразу.", "icon": "🍆", "new": false}, {"title": "Смесь для овощной подливы", "category": "Овощи для вторых блюд и соусов", "group": "Соусы", "tags": ["подлива", "томаты", "кабачок", "крупы"], "time": "25 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Лук", "Морковь", "Сладкий перец", "Помидоры", "Кабачок"], "steps": ["Лук нарезать мелким кубиком.", "Морковь натереть.", "Перец нарезать мелко.", "Помидоры нарезать кубиком.", "Кабачок натереть или нарезать очень мелко.", "Смешать.", "Разложить тонкими порциями."], "after": "Выложить на сковороду, тушить 10–15 минут, добавить специи, воду или томат.", "tip": "Хорошо подходит к гречке, рису, макаронам, картофелю и котлетам.", "icon": "🍛", "new": false}, {"title": "Томатная основа для соусов", "category": "Овощи для вторых блюд и соусов", "group": "Соусы", "tags": ["томат", "помидоры", "перец", "соус"], "time": "30 мин", "portions": "пласты или кубики", "freezer": "4–6 месяцев", "ingredients": ["Помидоры", "Сладкий перец", "Чеснок по желанию", "Зелень по желанию"], "steps": ["Помидоры нарезать.", "При желании снять кожицу через кипяток и холодную воду.", "Перец нарезать.", "Измельчить через мясорубку или мелко нарезать.", "Разлить по пакетам тонким слоем или по формам.", "Заморозить."], "after": "Добавлять замороженный пласт прямо в сковороду или кастрюлю.", "tip": "Плоский томатный пласт легко ломать на нужные кусочки.", "icon": "🍅", "new": false}, {"title": "Кабачок для котлет, оладий и соусов", "category": "Овощи для вторых блюд и соусов", "group": "Базовые овощи", "tags": ["кабачок", "котлеты", "оладьи", "соусы"], "time": "20 мин", "portions": "порции по 150–200 г", "freezer": "4–6 месяцев", "ingredients": ["Кабачки"], "steps": ["Кабачок вымыть.", "Натереть на крупной тёрке.", "Слегка отжать лишний сок.", "Разложить маленькими порциями по 150–200 г.", "Завакуумировать плоско."], "after": "Для котлет разморозить и отжать; для соуса или рагу можно добавлять без разморозки.", "tip": "Порции по 150–200 г удобны для фарша, оладий и подливы.", "icon": "🥒", "new": false}, {"title": "Перец полосками для жарки и тушения", "category": "Овощи для вторых блюд и соусов", "group": "Базовые овощи", "tags": ["перец", "жарка", "тушение", "плов"], "time": "20 мин", "portions": "сыпучая заготовка", "freezer": "4–6 месяцев", "ingredients": ["Сладкий перец разных цветов"], "steps": ["Перец вымыть.", "Убрать семена.", "Нарезать полосками или кубиком.", "Разложить на доске и подморозить 1–2 часа.", "Пересыпать в пакет или завакуумировать."], "after": "Добавлять в сковороду без разморозки, готовить 7–10 минут.", "tip": "Подморозка на доске делает кусочки сыпучими, а не одним комом.", "icon": "🫑", "new": false}, {"title": "Баклажаны для рагу и соусов", "category": "Овощи для вторых блюд и соусов", "group": "Базовые овощи", "tags": ["баклажан", "рагу", "соус", "тушение"], "time": "30 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Баклажаны", "Немного соли"], "steps": ["Баклажаны нарезать кубиком.", "Посолить и оставить на 10–15 минут.", "Промыть и обсушить.", "Слегка припустить на сухой сковороде 3–4 минуты или бланшировать 2 минуты.", "Остудить.", "Разложить порциями."], "after": "Добавлять в рагу или соус без разморозки.", "tip": "Лёгкая тепловая обработка помогает баклажану сохранить вкус после морозилки.", "icon": "🍆", "new": false}, {"title": "Цветная капуста и брокколи", "category": "Овощи для вторых блюд и соусов", "group": "Базовые овощи", "tags": ["брокколи", "цветная капуста", "гарнир", "суп"], "time": "30 мин", "portions": "порционные пакеты", "freezer": "4–6 месяцев", "ingredients": ["Цветная капуста", "Брокколи"], "steps": ["Разобрать на небольшие соцветия.", "Промыть.", "Опустить в кипящую воду на 2–3 минуты.", "Быстро охладить в холодной воде.", "Хорошо обсушить.", "Разложить по пакетам."], "after": "Использовать без разморозки: суп, сковорода, кастрюля. Готовить 7–12 минут.", "tip": "Бланширование сохраняет цвет, вкус и плотность соцветий.", "icon": "🥦", "new": false}, {"title": "Морковь трёх видов", "category": "Овощи для вторых блюд и соусов", "group": "Базовые овощи", "tags": ["морковь", "плов", "суп", "подлива"], "time": "25 мин", "portions": "3 вида нарезки", "freezer": "4–6 месяцев", "ingredients": ["Морковь"], "steps": ["Морковь очистить.", "Разделить на 3 вида нарезки: тёртая, кубик, соломка.", "Тёртую использовать для супов и подлив.", "Кубик — для овощных супов.", "Соломку — для плова и вторых блюд.", "Разложить по разным пакетам и подписать."], "after": "Добавлять без разморозки. Тёртая готовится быстрее всего, соломка и кубик — дольше.", "tip": "Подписывайте формат нарезки на пакете — это экономит время при готовке.", "icon": "🥕", "new": false}, {"title": "Лук кубиком", "category": "Овощи для вторых блюд и соусов", "group": "Базовые овощи", "tags": ["лук", "фарш", "суп", "рагу"], "time": "20 мин", "portions": "сыпучая заготовка", "freezer": "4–6 месяцев", "ingredients": ["Репчатый лук"], "steps": ["Лук очистить.", "Нарезать кубиком.", "Разложить тонко на доске.", "Подморозить.", "Пересыпать в пакет."], "after": "Добавлять сразу на сковороду или в кастрюлю.", "tip": "Удобно, когда не хочется каждый раз чистить лук.", "icon": "🧅", "new": false}, {"title": "Смесь для гречки и риса", "category": "Овощи для вторых блюд и соусов", "group": "Рагу и гарниры", "tags": ["гречка", "рис", "гарнир", "кабачок"], "time": "25 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Морковь", "Лук", "Сладкий перец", "Кабачок", "Зелень отдельно"], "steps": ["Морковь натереть.", "Лук нарезать.", "Перец нарезать кубиком.", "Кабачок нарезать мелко и слегка отжать.", "Всё смешать.", "Разложить порциями."], "after": "Прогреть овощи на сковороде 5–7 минут, потом добавить готовую крупу или готовить крупу вместе с овощами.", "tip": "Этот пакет превращает обычную кашу в полноценный гарнир.", "icon": "🍚", "new": false}, {"title": "Блины с мясным фаршем и луком", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "фарш", "лук", "ужин"], "time": "60 мин", "portions": "12–15 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины — 12–15 шт.", "Свинина или свинина + курица — 700 г", "Лук — 2 шт.", "Морковь — 1 шт. по желанию", "Соль, перец"], "steps": ["Мясо прокрутить через мясорубку.", "Лук мелко нарезать, морковь натереть.", "Потушить лук и морковь.", "Добавить фарш и готовить до полной готовности.", "Посолить, поперчить, остудить.", "Положить 1–2 ст. л. начинки на блин.", "Завернуть конвертом, подморозить и упаковать."], "after": "На сковороде под крышкой 8–12 минут с двух сторон.", "tip": "Начинка должна быть полностью готовой и остывшей перед заворачиванием.", "icon": "🥞", "new": false}, {"title": "Блины с курицей, рисом и морковью", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "курица", "рис", "детям"], "time": "60 мин", "portions": "12–15 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Куриное мясо — 600 г", "Рис отварной — 1 стакан", "Морковь — 1 шт.", "Лук — 1 шт.", "Соль, перец"], "steps": ["Курицу отварить или потушить.", "Прокрутить через мясорубку или мелко нарезать.", "Рис отварить до готовности, но не разваривать.", "Лук и морковь слегка потушить.", "Смешать курицу, рис и овощи.", "Посолить, остудить, завернуть блины."], "after": "Разогревать на сковороде с маленьким кусочком масла или ложкой воды под крышкой.", "tip": "Мягкий семейный вариант, хорошо подходит детям.", "icon": "🍗", "new": false}, {"title": "Блины со свининой и гречкой", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "свинина", "гречка", "сытно"], "time": "65 мин", "portions": "10–12 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Свинина — 600 г", "Готовая гречка — 1–1,5 стакана", "Лук — 2 шт.", "Морковь — 1 шт.", "Соль, перец"], "steps": ["Свинину приготовить до готовности.", "Прокрутить через мясорубку.", "Лук и морковь потушить.", "Смешать мясо, гречку и овощи.", "Посолить, поперчить и остудить.", "Завернуть блины конвертом.", "Подморозить и упаковать."], "after": "Разогревать на сковороде под крышкой 10–12 минут.", "tip": "Гречка впитывает мясной сок, поэтому начинка не течёт после разморозки.", "icon": "🥣", "new": false}, {"title": "Блины с курицей и тушёной капустой", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "курица", "капуста", "полегче"], "time": "65 мин", "portions": "10–12 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Куриное мясо — 500–600 г", "Капуста — 500 г", "Лук — 1 шт.", "Морковь — 1 шт.", "Соль, перец"], "steps": ["Капусту мелко нашинковать.", "Лук и морковь нарезать.", "Потушить овощи до мягкости и выпарить влагу.", "Курицу приготовить отдельно и прокрутить.", "Смешать курицу с капустой.", "Остудить и завернуть блины."], "after": "Разогревать на сковороде, чтобы блин стал слегка хрустящим.", "tip": "Лишнюю влагу из капусты обязательно выпарить.", "icon": "🥬", "new": false}, {"title": "Блины с мясом и овощной зажаркой", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "мясо", "овощи", "сочно"], "time": "65 мин", "portions": "12–15 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Фарш свинина + курица — 700 г", "Лук — 2 шт.", "Морковь — 1 шт.", "Сладкий перец — 1 шт.", "Кабачок — 100–150 г по желанию", "Соль, специи"], "steps": ["Овощи мелко нарезать.", "Потушить овощи 5–7 минут.", "Добавить фарш.", "Готовить до полной готовности.", "Лишнюю жидкость выпарить.", "Остудить.", "Завернуть блины и заморозить."], "after": "Разогревать на сковороде 10–12 минут под крышкой.", "tip": "Овощи делают начинку сочной, но жидкость нужно выпарить.", "icon": "🥞", "new": false}, {"title": "Блины с курицей и картофельным пюре", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "курица", "картофель", "завтрак"], "time": "60 мин", "portions": "10–12 блинов", "freezer": "2 месяца", "ingredients": ["Готовые блины", "Куриное мясо — 400–500 г", "Густое картофельное пюре — 2 стакана", "Лук — 1 шт.", "Соль, перец"], "steps": ["Курицу приготовить и измельчить.", "Лук мелко нарезать и слегка обжарить.", "Смешать курицу, лук и густое пюре.", "Посолить и поперчить.", "Остудить.", "Завернуть блины."], "after": "Разогревать на слабом огне под крышкой 10–12 минут.", "tip": "Пюре должно быть густым, иначе после морозилки начинка станет водянистой.", "icon": "🥔", "new": false}, {"title": "Блины с капустой, яйцом и зеленью", "category": "Фаршированные блины", "group": "Овощные и крупяные блины", "tags": ["блины", "капуста", "яйцо", "без мяса"], "time": "60 мин", "portions": "10–12 блинов", "freezer": "2 месяца", "ingredients": ["Готовые блины", "Капуста — 600 г", "Яйца варёные — 3–4 шт.", "Лук — 1 шт.", "Зелень", "Соль, перец"], "steps": ["Капусту мелко нашинковать.", "Лук нарезать.", "Потушить капусту с луком до мягкости.", "Лишнюю влагу выпарить.", "Яйца нарезать кубиком.", "Смешать капусту, яйца и зелень.", "Остудить и завернуть блины."], "after": "Лучше разогревать на сковороде, чтобы появилась лёгкая корочка.", "tip": "Не кладите слишком много зелени: после морозилки она может дать лишнюю влагу.", "icon": "🥚", "new": false}, {"title": "Блины с гречкой, луком и грибами", "category": "Фаршированные блины", "group": "Овощные и крупяные блины", "tags": ["блины", "гречка", "грибы", "без мяса"], "time": "60 мин", "portions": "10–12 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Готовая гречка — 2 стакана", "Грибы — 300–400 г", "Лук — 2 шт.", "Морковь — 1 шт. по желанию", "Соль, перец"], "steps": ["Грибы нарезать и потушить до испарения жидкости.", "Лук и морковь потушить.", "Добавить гречку.", "Посолить и поперчить.", "Остудить.", "Завернуть блины."], "after": "Разогревать на сковороде под крышкой 8–10 минут.", "tip": "Грибы перед заморозкой обязательно хорошо выпаривайте.", "icon": "🍄", "new": false}, {"title": "Блины с рисом, яйцом и зелёным луком", "category": "Фаршированные блины", "group": "Овощные и крупяные блины", "tags": ["блины", "рис", "яйцо", "экономно"], "time": "50 мин", "portions": "10–12 блинов", "freezer": "2 месяца", "ingredients": ["Готовые блины", "Готовый рис — 2 стакана", "Яйца варёные — 4 шт.", "Зелёный лук — небольшой пучок", "Соль", "Немного сливочного масла по желанию"], "steps": ["Рис отварить и остудить.", "Яйца нарезать кубиком.", "Зелёный лук нарезать.", "Смешать всё вместе.", "Добавить немного масла для вкуса.", "Посолить.", "Завернуть блины."], "after": "Разогревать на сковороде или в микроволновке.", "tip": "Начинка должна быть рассыпчатой, не влажной.", "icon": "🍚", "new": false}, {"title": "Блины с курицей и овощным соусом", "category": "Фаршированные блины", "group": "Мясные блины", "tags": ["блины", "курица", "овощной соус", "сочно"], "time": "60 мин", "portions": "10–12 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Курица — 600 г", "Морковь — 1 шт.", "Лук — 1 шт.", "Помидор или томатная паста — немного", "Сладкий перец — 1 шт.", "Соль, специи"], "steps": ["Курицу приготовить и измельчить.", "Лук, морковь и перец мелко нарезать.", "Потушить овощи.", "Добавить немного томата.", "Смешать с курицей.", "Прогреть 3–5 минут.", "Остудить и завернуть блины."], "after": "Разогревать на сковороде 10–12 минут под крышкой.", "tip": "Соус должен быть густым. Жидкую подливу в блины не кладём.", "icon": "🍅", "new": false}, {"title": "Блины с творогом", "category": "Фаршированные блины", "group": "Сладкие блины", "tags": ["блины", "творог", "сладкое", "завтрак"], "time": "45 мин", "portions": "10–12 блинов", "freezer": "2 месяца", "ingredients": ["Готовые блины", "Творог — 500 г", "Сахар — 2–3 ст. л.", "Яйцо — 1 шт. по желанию", "Ванилин по желанию", "Манка — 1 ст. л., если творог влажный"], "steps": ["Творог размять вилкой.", "Добавить сахар.", "Если творог сухой — добавить яйцо.", "Если творог влажный — добавить манку и дать постоять 10 минут.", "Начинка должна быть густой.", "Завернуть блины.", "Подморозить и упаковать."], "after": "Обжарить на слабом огне под крышкой 10–12 минут, можно со сливочным маслом.", "tip": "Слишком влажный творог после разморозки может дать воду.", "icon": "🍮", "new": false}, {"title": "Блины с яблоком и корицей", "category": "Фаршированные блины", "group": "Сладкие блины", "tags": ["блины", "яблоки", "корица", "к чаю"], "time": "45 мин", "portions": "10–12 блинов", "freezer": "2 месяца", "ingredients": ["Готовые блины", "Яблоки — 4–5 шт.", "Сахар — 1–2 ст. л.", "Корица по желанию", "Немного сливочного масла"], "steps": ["Яблоки очистить и нарезать кубиком.", "Потушить на сковороде 5–7 минут.", "Добавить сахар и корицу.", "Выпарить лишний сок.", "Остудить.", "Завернуть блины."], "after": "Разогревать на сковороде или в микроволновке. На сковороде вкуснее.", "tip": "Яблочная начинка должна быть густой, без сиропа на дне.", "icon": "🍎", "new": false}, {"title": "Новые: куриные котлеты с капустой и морковью", "category": "Новые рецепты", "group": "Котлеты и тефтели", "tags": ["новое", "курица", "капуста", "экономно"], "time": "35 мин + заморозка", "portions": "12–16 котлет", "freezer": "2–3 месяца", "ingredients": ["Куриное мясо — 800 г", "Капуста — 250 г", "Морковь — 1 шт.", "Лук — 1 шт.", "Соль, перец, паприка"], "steps": ["Курицу и лук прокрутить через мясорубку.", "Капусту очень мелко нарезать и ошпарить 2 минуты.", "Морковь натереть.", "Смешать фарш, овощи и специи.", "Сформировать котлеты.", "Подморозить и завакуумировать."], "after": "Готовить на сковороде под крышкой 20–25 минут без разморозки.", "tip": "Капуста увеличивает объём и делает котлеты мягче без лишней жирности.", "icon": "🥘", "new": true}, {"title": "Новые: фарш для макарон по-флотски с овощами", "category": "Новые рецепты", "group": "Соусы и начинки", "tags": ["новое", "фарш", "макароны", "быстрый ужин"], "time": "35 мин", "portions": "4–5 порций", "freezer": "2–3 месяца", "ingredients": ["Фарш курица/свинина — 800 г", "Лук — 2 шт.", "Морковь — 1 шт.", "Сладкий перец — 1 шт.", "Томатная паста — 1–2 ст. л. по желанию", "Соль, специи"], "steps": ["Лук, морковь и перец мелко нарезать.", "Потушить овощи 5 минут.", "Добавить фарш и готовить до готовности.", "Добавить томат по желанию.", "Выпарить лишнюю жидкость.", "Остудить и заморозить плоским пакетом."], "after": "Разогреть на сковороде и смешать с готовыми макаронами.", "tip": "Это один из самых быстрых ужинов: остаётся только сварить макароны.", "icon": "🍝", "new": true}, {"title": "Новые: овощные кубики для омлета", "category": "Новые рецепты", "group": "Овощи для вторых блюд и соусов", "tags": ["новое", "омлет", "перец", "зелень"], "time": "25 мин", "portions": "форма для льда", "freezer": "3–4 месяца", "ingredients": ["Сладкий перец", "Зелёный лук", "Укроп или петрушка", "Кабачок мелким кубиком по желанию"], "steps": ["Овощи промыть и обсушить.", "Нарезать очень мелко.", "Кабачок слегка отжать.", "Разложить смесь в формы для льда.", "Заморозить.", "Переложить кубики в пакет."], "after": "Добавлять 2–3 кубика прямо на сковороду перед яйцами.", "tip": "Кубики делают быстрый завтрак ярче и полезнее.", "icon": "🍳", "new": true}, {"title": "Новые: тушёная свёкла для борща", "category": "Новые рецепты", "group": "Овощи на суп", "tags": ["новое", "свёкла", "борщ", "заправка"], "time": "35 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Свёкла — 4 шт.", "Морковь — 1 шт.", "Лук — 1 шт.", "Томат по желанию", "Немного воды"], "steps": ["Свёклу и морковь натереть.", "Лук нарезать мелко.", "Потушить овощи 10–15 минут с небольшим количеством воды.", "Добавить томат по желанию.", "Остудить.", "Разложить плоско по пакетам."], "after": "Добавлять в борщ ближе к концу приготовления, прогреть 10–15 минут.", "tip": "Такой способ ускоряет борщ и помогает сохранить насыщенный цвет.", "icon": "🍲", "new": true}, {"title": "Новые: блины с картофелем и луком", "category": "Новые рецепты", "group": "Фаршированные блины", "tags": ["новое", "блины", "картофель", "без мяса"], "time": "55 мин", "portions": "10–12 блинов", "freezer": "2 месяца", "ingredients": ["Готовые блины", "Густое картофельное пюре — 2 стакана", "Лук — 2 шт.", "Соль, перец", "Немного масла"], "steps": ["Лук мелко нарезать и обжарить до мягкости.", "Смешать с густым пюре.", "Посолить и поперчить.", "Полностью остудить.", "Завернуть блины.", "Подморозить и упаковать."], "after": "Разогревать на сковороде под крышкой 10–12 минут.", "tip": "Пюре должно быть густым, без лишнего молока.", "icon": "🥔", "new": true}, {"title": "Новые: блины с курицей и грибами", "category": "Новые рецепты", "group": "Фаршированные блины", "tags": ["новое", "блины", "курица", "грибы"], "time": "65 мин", "portions": "10–12 блинов", "freezer": "2–3 месяца", "ingredients": ["Готовые блины", "Курица — 500 г", "Грибы — 300 г", "Лук — 1–2 шт.", "Соль, перец"], "steps": ["Курицу приготовить и мелко нарезать.", "Грибы нарезать и выпарить на сковороде.", "Добавить лук и довести до мягкости.", "Смешать с курицей.", "Остудить.", "Завернуть блины и заморозить."], "after": "Разогревать на сковороде до горячей начинки и лёгкой корочки.", "tip": "Грибы нужно выпарить полностью, иначе начинка будет мокрой.", "icon": "🍄", "new": true}, {"title": "Новые: овощная смесь для жареной капусты", "category": "Новые рецепты", "group": "Овощи для вторых блюд и соусов", "tags": ["новое", "капуста", "гарнир", "сковорода"], "time": "25 мин", "portions": "4–6 пакетов", "freezer": "4–6 месяцев", "ingredients": ["Капуста", "Морковь", "Лук", "Сладкий перец по желанию"], "steps": ["Капусту нашинковать тонко.", "Морковь натереть.", "Лук и перец нарезать.", "Капусту можно ошпарить 1–2 минуты и обсушить.", "Смешать овощи.", "Разложить порциями и заморозить."], "after": "Тушить или жарить на сковороде без разморозки 20–25 минут.", "tip": "Соль добавляйте после прогрева, чтобы капуста не стала слишком водянистой.", "icon": "🥬", "new": true}, {"title": "Новые: овощная основа для домашней шаурмы", "category": "Новые рецепты", "group": "Овощи для вторых блюд и соусов", "tags": ["новое", "лаваш", "перец", "капуста"], "time": "25 мин", "portions": "4–6 пакетов", "freezer": "3–4 месяца", "ingredients": ["Капуста", "Морковь", "Сладкий перец", "Лук по желанию"], "steps": ["Капусту тонко нашинковать.", "Морковь натереть.", "Перец нарезать полосками.", "Лук нарезать тонко.", "Слегка обсушить смесь.", "Разложить небольшими порциями."], "after": "Быстро прогреть на сковороде 5–7 минут и завернуть с готовым мясом или соусом в лаваш.", "tip": "Эта смесь не для свежего хруста, а для горячей домашней шаурмы или лаваша.", "icon": "🌯", "new": true}];
+const categories = ['Все','Мясные полуфабрикаты','Заморозка зелени','Овощи на суп','Овощи для вторых блюд и соусов','Фаршированные блины','Новые рецепты','Избранное'];
+let activeCategory = 'Все';
+let search = '';
+let group = 'all';
+let currentRecipe = null;
+const plan = new Set(JSON.parse(localStorage.getItem('freezerPlan') || '[]'));
+const favs = new Set(JSON.parse(localStorage.getItem('freezerFavs') || '[]'));
+const el = id => document.getElementById(id);
+
+
+const freezerWebRecipesKey = 'freezerWebRecipes';
+function loadWebRecipes() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(freezerWebRecipesKey) || '[]');
+    stored.forEach(r => {
+      if (r && r.title && !recipes.some(x => x.title === r.title)) recipes.push(r);
+    });
+  } catch(e) { console.warn('Не удалось прочитать интернет-рецепты', e); }
+}
+function saveWebRecipes() {
+  localStorage.setItem(freezerWebRecipesKey, JSON.stringify(recipes.filter(r => r.web)));
+}
+function webWords(text) {
+  return String(text || '').toLowerCase().replace(/[.;:!?]/g, ',').split(/[,\n]+/).map(x => x.trim()).filter(Boolean);
+}
+function webHas(words, variants) { return words.some(w => variants.some(v => w.includes(v))); }
+function webSmartCategory(text, requested) {
+  if (requested && requested !== 'auto') return requested;
+  const words = webWords(text);
+  if (webHas(words, ['блин', 'творог', 'яблок', 'начинк'])) return 'Фаршированные блины';
+  if (webHas(words, ['укроп', 'петруш', 'зелён', 'зелен', 'кинза', 'сельдерей'])) return 'Заморозка зелени';
+  if (webHas(words, ['суп', 'борщ', 'щи', 'рассольник', 'свёкл', 'свекл'])) return 'Овощи на суп';
+  if (webHas(words, ['кур', 'свин', 'фарш', 'мяс', 'котлет', 'тефтел'])) return 'Мясные полуфабрикаты';
+  return 'Овощи для вторых блюд и соусов';
+}
+function webGroupForCategory(cat) {
+  return ({
+    'Мясные полуфабрикаты':'Интернет-рецепты · мясо',
+    'Заморозка зелени':'Интернет-рецепты · зелень',
+    'Овощи на суп':'Интернет-рецепты · супы',
+    'Овощи для вторых блюд и соусов':'Интернет-рецепты · овощи',
+    'Фаршированные блины':'Интернет-рецепты · блины',
+    'Новые рецепты':'Интернет-рецепты'
+  })[cat] || 'Интернет-рецепты';
+}
+function freezerSuffixForCategory(cat) {
+  if (cat === 'Заморозка зелени') return 'как заморозить зелень дома';
+  if (cat === 'Овощи на суп') return 'заготовка овощей для супа на зиму заморозка';
+  if (cat === 'Овощи для вторых блюд и соусов') return 'овощная смесь для заморозки вторые блюда соус';
+  if (cat === 'Фаршированные блины') return 'фаршированные блины для заморозки рецепт';
+  return 'домашние полуфабрикаты для заморозки рецепт';
+}
+function makeWebQuery() {
+  const products = (el('webIngredients')?.value || '').trim() || 'курица, свинина, овощи, крупы';
+  const cat = webSmartCategory(products, el('webSection')?.value || 'auto');
+  return { products, cat, q: `${freezerSuffixForCategory(cat)} ${products}` };
+}
+function webSearchCards() {
+  const { products, cat, q } = makeWebQuery();
+  const enc = encodeURIComponent(q);
+  const siteQ = encodeURIComponent(`${q} site:povarenok.ru OR site:russianfood.com OR site:edimdoma.ru`);
+  return [
+    { name:'Яндекс', note:'Широкий поиск по русскоязычным рецептам', url:`https://yandex.ru/search/?text=${enc}` },
+    { name:'Google', note:'Широкий поиск с удобными сниппетами', url:`https://www.google.com/search?q=${enc}` },
+    { name:'DuckDuckGo', note:'Альтернативный поиск без привязки к аккаунту', url:`https://duckduckgo.com/?q=${enc}` },
+    { name:'Поварёнок + RussianFood + Едим Дома', note:'Поиск только по крупным кулинарным сайтам', url:`https://www.google.com/search?q=${siteQ}` },
+    { name:'Видео-рецепты', note:'Поиск видео с готовкой и заморозкой', url:`https://www.youtube.com/results?search_query=${enc}` },
+    { name:'Только рецепты для заморозки', note:`Раздел: ${cat}. Продукты: ${products}`, url:`https://www.google.com/search?q=${encodeURIComponent('рецепты для заморозки ' + products + ' ' + cat)}` }
+  ];
+}
+function renderWebResults() {
+  const cards = webSearchCards();
+  const { products, cat } = makeWebQuery();
+  el('webResults').innerHTML = cards.map(c => `<div class="web-result"><strong>${escapeHtml(c.name)}</strong><span>${escapeHtml(c.note)}</span><a href="${c.url}" target="_blank" rel="noopener">Открыть поиск →</a></div>`).join('');
+  el('webStatus').innerHTML = `Подобраны интернет-поиски под продукты: <b>${escapeHtml(products)}</b><br>Рекомендуемый раздел для сохранения: <b>${escapeHtml(cat)}</b>.`;
+}
+function openTopWebSearches() {
+  const cards = webSearchCards().slice(0,3);
+  cards.forEach((c, i) => setTimeout(() => window.open(c.url, '_blank', 'noopener'), i * 250));
+  el('webStatus').innerHTML = 'Открываю 3 поиска в новых вкладках. Скопируйте понравившийся готовый рецепт и сохраните его ниже.';
+}
+function linesFromField(id, fallback) {
+  const val = (el(id)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
+  return val.length ? val : fallback;
+}
+function uniqueWebTitle(title) {
+  let base = title.trim() || 'Интернет-рецепт';
+  let t = base, i = 2;
+  while (recipes.some(r => r.title === t)) { t = base + ' #' + i; i++; }
+  return t;
+}
+function saveRecipeFromInternet() {
+  const titleRaw = (el('webRecipeTitle')?.value || '').trim();
+  const url = (el('webRecipeUrl')?.value || '').trim();
+  if (!titleRaw) {
+    el('webStatus').innerHTML = 'Добавьте название найденного рецепта перед сохранением.';
+    return;
+  }
+  const products = (el('webIngredients')?.value || '').trim();
+  const cat = webSmartCategory(products + ' ' + titleRaw, el('webSection')?.value || 'auto');
+  const r = {
+    title: uniqueWebTitle('Интернет: ' + titleRaw),
+    category: cat,
+    group: webGroupForCategory(cat),
+    tags: ['интернет','готовый рецепт','источник', ...webWords(products).slice(0,5)],
+    time: 'по рецепту источника',
+    portions: 'по рецепту источника',
+    freezer: cat === 'Заморозка зелени' || cat.includes('Овощи') ? '3–6 месяцев' : '2–3 месяца',
+    ingredients: linesFromField('webRecipeIngredients', ['Ингредиенты смотрите в источнике по ссылке.']),
+    steps: linesFromField('webRecipeSteps', ['Откройте источник рецепта.', 'Приготовьте начинку или заготовку по инструкции автора.', 'Полностью остудите.', 'Разложите порциями, подпишите и заморозьте.']),
+    after: (el('webRecipeAfter')?.value || '').trim() || 'Готовить или разогревать по инструкции источника. Для заготовок из морозилки не размораживать без необходимости.',
+    tip: url ? 'Рецепт сохранён из интернета. Проверьте пропорции и технологию на странице источника.' : 'Рецепт сохранён из интернета. Ссылку на источник можно добавить позже.',
+    icon: '🌐',
+    new: true,
+    web: true,
+    sourceUrl: url
+  };
+  recipes.push(r);
+  saveWebRecipes();
+  renderGroups();
+  activeCategory = cat;
+  render();
+  ['webRecipeTitle','webRecipeUrl','webRecipeIngredients','webRecipeSteps','webRecipeAfter'].forEach(id => { if(el(id)) el(id).value = ''; });
+  el('webStatus').innerHTML = `Сохранено в раздел <b>${escapeHtml(cat)}</b>: <b>${escapeHtml(r.title)}</b>.`;
+}
+function clearWebRecipes() {
+  const before = recipes.length;
+  for (let i = recipes.length - 1; i >= 0; i--) {
+    if (recipes[i].web) {
+      plan.delete(recipes[i].title);
+      favs.delete(recipes[i].title);
+      recipes.splice(i, 1);
+    }
+  }
+  saveWebRecipes(); saveState(); renderGroups(); render();
+  el('webStatus').innerHTML = `Удалено интернет-рецептов: <b>${before - recipes.length}</b>. Основные рецепты сохранены.`;
+}
+loadWebRecipes();
+
+function saveState() {
+  localStorage.setItem('freezerPlan', JSON.stringify([...plan]));
+  localStorage.setItem('freezerFavs', JSON.stringify([...favs]));
+}
+function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[s])); }
+function svgFor(r) {
+  const palettes = {
+    'Мясные полуфабрикаты':['#ff8b5d','#ffd38a','#fff7e9'],
+    'Заморозка зелени':['#36b37e','#baf7d5','#f2fff7'],
+    'Овощи на суп':['#ffb84d','#ffefbf','#fff8e5'],
+    'Овощи для вторых блюд и соусов':['#7ed957','#d7ffb8','#f8fff0'],
+    'Фаршированные блины':['#c28bff','#ffe1a8','#fff5e7'],
+    'Новые рецепты':['#ff5c8a','#ffd2df','#fff1f5']
+  };
+  const p = palettes[r.category] || ['#ff8b5d','#ffd38a','#fff7e9'];
+  const title = escapeHtml(r.title.replace('Новые: ', '')).slice(0, 34);
+  const sub = escapeHtml(r.group).slice(0, 28);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+    <defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset=".55" stop-color="${p[1]}"/><stop offset="1" stop-color="${p[2]}"/></linearGradient><filter id="s"><feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#5f2f18" flood-opacity=".18"/></filter></defs>
+    <rect width="800" height="500" rx="44" fill="url(#g)"/>
+    <circle cx="665" cy="88" r="90" fill="rgba(255,255,255,.35)"/>
+    <circle cx="84" cy="415" r="120" fill="rgba(255,255,255,.28)"/>
+    <rect x="70" y="70" width="660" height="360" rx="40" fill="rgba(255,255,255,.48)" filter="url(#s)"/>
+    <text x="400" y="205" text-anchor="middle" font-size="108">${r.icon}</text>
+    <text x="400" y="288" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="800" fill="#2f211a">${title}</text>
+    <text x="400" y="332" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#795a4d">${sub}</text>
+    <text x="92" y="104" font-family="Arial, sans-serif" font-size="24" font-weight="900" fill="#2f211a">❄️ морозилка</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+function filtered() {
+  return recipes.filter(r => {
+    const favOk = activeCategory === 'Избранное' ? favs.has(r.title) : true;
+    const catOk = activeCategory === 'Все' || activeCategory === 'Избранное' ? true : r.category === activeCategory;
+    const groupOk = group === 'all' || r.group === group;
+    const hay = [r.title, r.category, r.group, ...r.tags, ...r.ingredients].join(' ').toLowerCase();
+    const searchOk = !search || hay.includes(search.toLowerCase());
+    return favOk && catOk && groupOk && searchOk;
+  });
+}
+function renderChips() {
+  el('chips').innerHTML = categories.map(c => `<button class="chip ${activeCategory===c?'active':''}" data-cat="${escapeHtml(c)}">${c}</button>`).join('');
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { activeCategory = b.dataset.cat; render(); });
+}
+function renderGroups() {
+  const groups = [...new Set(recipes.map(r => r.group))].sort();
+  el('groupFilter').innerHTML = '<option value="all">Все группы</option>' + groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+}
+function card(r) {
+  const isFav = favs.has(r.title); const isPlan = plan.has(r.title);
+  return `<article class="card">
+    <img class="thumb" src="${svgFor(r)}" alt="${escapeHtml(r.title)}">
+    <div class="card-body">
+      <div class="badges"><span class="badge">${escapeHtml(r.category)}</span>${r.new?'<span class="badge new">новое</span>':''}${r.web?'<span class="badge">🌐 источник</span>':''}<span class="badge green">${escapeHtml(r.group)}</span></div>
+      <h3>${escapeHtml(r.title)}</h3>
+      <div class="meta"><span>⏱ ${escapeHtml(r.time)}</span><span>📦 ${escapeHtml(r.portions)}</span></div>
+      <div class="card-actions">
+        <button class="smallbtn open" onclick="openRecipe('${escapeHtml(r.title)}')">Открыть</button>
+        <button class="smallbtn ${isPlan?'active':''}" title="В план" onclick="togglePlan('${escapeHtml(r.title)}')">${isPlan?'✓':'+'}</button>
+        <button class="smallbtn ${isFav?'active':''}" title="Избранное" onclick="toggleFav('${escapeHtml(r.title)}')">${isFav?'♥':'♡'}</button>
+      </div>
+    </div>
+  </article>`;
+}
+function renderGrid() {
+  const list = filtered();
+  el('grid').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">Ничего не найдено. Попробуйте другой фильтр или поиск.</div>`;
+  el('statShown').textContent = list.length;
+}
+function renderPlan() {
+  const items = [...plan];
+  el('statPlan').textContent = items.length;
+  el('statFav').textContent = favs.size;
+  el('planEmpty').style.display = items.length ? 'none' : 'block';
+  el('planList').innerHTML = items.map(t => `<li><span>${escapeHtml(t)}</span><button onclick="togglePlan('${escapeHtml(t)}')">×</button></li>`).join('');
+  el('labels').innerHTML = items.slice(0,8).map(t => {
+    const r = recipes.find(x => x.title === t);
+    return `<div class="label-card"><strong>${escapeHtml(t.replace('Новые: ',''))}</strong><span>Дата: __________</span><span>Готовить: ${escapeHtml(r?.after || '').slice(0, 70)}...</span><button class="label-print" onclick="printSingleLabel('${escapeHtml(t)}')">🖨️ Печать</button></div>`;
+  }).join('') || '<div class="empty">Добавьте рецепты в план.</div>';
+}
+
+window.printSingleLabel = function(title) {
+  const r = recipes.find(x => x.title === title);
+  if (!r) return;
+  const safeTitle = escapeHtml(r.title.replace('Новые: ',''));
+  const safeAfter = escapeHtml(r.after || '').slice(0, 180);
+  const safeDate = new Date().toLocaleDateString('ru-RU');
+  const win = window.open('', '_blank', 'width=420,height=520');
+  if (!win) { window.print(); return; }
+  win.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Наклейка</title><style>
+    body{margin:0;padding:22px;font-family:Arial,sans-serif;background:#fff;} .label{border:2px dashed #c98e62;border-radius:18px;padding:16px;width:320px;min-height:190px;color:#2f211a;}
+    h1{font-size:20px;margin:0 0 10px;} p{font-size:13px;margin:7px 0;line-height:1.35;} .small{color:#72584b;} @media print{button{display:none}}
+  </style></head><body><div class="label"><h1>${safeTitle}</h1><p><b>Дата:</b> ${safeDate}</p><p><b>Срок:</b> ${escapeHtml(r.freezer || '')}</p><p><b>Готовить:</b> ${safeAfter}${safeAfter.length >= 180 ? '...' : ''}</p><p class="small">❄️ Домашняя морозилка</p></div><script>window.onload=()=>{window.print();}<\/script></body></html>`);
+  win.document.close();
+}
+
+function render() {
+  renderChips(); renderGrid(); renderPlan();
+  el('statTotal').textContent = recipes.length;
+}
+window.togglePlan = function(title) { plan.has(title) ? plan.delete(title) : plan.add(title); saveState(); render(); if(currentRecipe?.title===title) updateModalButtons(); }
+window.toggleFav = function(title) { favs.has(title) ? favs.delete(title) : favs.add(title); saveState(); render(); if(currentRecipe?.title===title) updateModalButtons(); }
+window.openRecipe = function(title) {
+  const r = recipes.find(x => x.title === title); if(!r) return; currentRecipe = r;
+  el('modalImg').src = svgFor(r);
+  el('modalBadges').innerHTML = `<span class="badge">${escapeHtml(r.category)}</span>${r.new?'<span class="badge new">новое</span>':''}${r.web?'<span class="badge">🌐 источник</span>':''}<span class="badge green">${escapeHtml(r.group)}</span>`;
+  el('modalTitle').textContent = r.title;
+  el('modalSub').textContent = r.tags.map(x=>'#'+x).join('  ');
+  el('modalMeta').innerHTML = `<span>⏱ ${escapeHtml(r.time)}</span><span>📦 ${escapeHtml(r.portions)}</span><span>❄️ ${escapeHtml(r.freezer)}</span>`;
+  el('modalIngredients').innerHTML = r.ingredients.map(i => `<li>${escapeHtml(i)}</li>`).join('');
+  el('modalSteps').innerHTML = r.steps.map((s,i) => `<label class="check-step"><input type="checkbox"><span><b>${i+1}.</b> ${escapeHtml(s)}</span></label>`).join('');
+  el('modalAfter').textContent = r.after;
+  el('modalTip').innerHTML = escapeHtml(r.tip) + (r.sourceUrl ? `<br><br><span class="source-note">Источник: <a href="${escapeHtml(r.sourceUrl)}" target="_blank" rel="noopener">открыть рецепт в интернете →</a></span>` : '');
+  updateModalButtons();
+  el('modal').classList.add('show'); el('modal').setAttribute('aria-hidden','false');
+}
+function updateModalButtons() {
+  if(!currentRecipe) return;
+  el('modalPlan').textContent = plan.has(currentRecipe.title) ? 'Убрать из плана' : 'Добавить в план';
+  el('modalFav').textContent = favs.has(currentRecipe.title) ? 'Убрать из избранного' : 'В избранное';
+}
+el('search').addEventListener('input', e => { search = e.target.value; render(); });
+el('groupFilter').addEventListener('change', e => { group = e.target.value; render(); });
+el('clearFilters').onclick = () => { activeCategory='Все'; search=''; group='all'; el('search').value=''; el('groupFilter').value='all'; render(); };
+el('printBtn').onclick = () => window.print();
+el('printPlan').onclick = () => window.print();
+el('clearPlan').onclick = () => { plan.clear(); saveState(); render(); };
+el('closeModal').onclick = () => { el('modal').classList.remove('show'); el('modal').setAttribute('aria-hidden','true'); };
+el('modal').addEventListener('click', e => { if(e.target.id === 'modal') el('closeModal').click(); });
+el('modalPlan').onclick = () => currentRecipe && togglePlan(currentRecipe.title);
+el('modalFav').onclick = () => currentRecipe && toggleFav(currentRecipe.title);
+document.addEventListener('keydown', e => { if(e.key==='Escape') el('closeModal').click(); });
+
+if (el('webSearchBtn')) el('webSearchBtn').onclick = renderWebResults;
+if (el('webOpenTopBtn')) el('webOpenTopBtn').onclick = openTopWebSearches;
+if (el('webSaveRecipeBtn')) el('webSaveRecipeBtn').onclick = saveRecipeFromInternet;
+if (el('webClearBtn')) el('webClearBtn').onclick = clearWebRecipes;
+renderGroups(); render();
+</script>
+</body>
+</html>
